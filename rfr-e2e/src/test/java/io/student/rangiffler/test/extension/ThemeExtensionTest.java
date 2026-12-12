@@ -118,6 +118,17 @@ class ThemeExtensionTest {
   }
 
   @Test
+  @DisplayName("@Theme on a superclass reaches the tests of its subclass")
+  void superclassThemeShouldReachSubclass() {
+    Map<String, String> facts = facts(run(ThemeInheritedProbe.class));
+
+    assertAll("A test in a subclass of a @Theme(DARK) class does not see a dark app",
+        () -> assertEquals("dark", facts.get("htmlClass"), "class of <html>"),
+        () -> assertEquals("dark", facts.get("muiMode"), "localStorage mui-mode"),
+        () -> assertEquals("DARK", facts.get("themeParameter"), "ColorTheme parameter"));
+  }
+
+  @Test
   @DisplayName("The theme of a test does not reach the next test in the same browser")
   void themeShouldNotOutliveItsTest() {
     EngineExecutionResults results = execute(ThemeNextTestProbe.class);
@@ -341,4 +352,13 @@ final class ThemeWithoutUiTestProbe {
   @Test
   void observe() {
   }
+}
+
+@Theme(ColorTheme.DARK)
+abstract class ThemeDarkObservation extends ThemeObservation {
+}
+
+@UiTest
+@ProbeTarget
+final class ThemeInheritedProbe extends ThemeDarkObservation {
 }

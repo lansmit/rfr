@@ -85,7 +85,7 @@ src/test/
 │   │                              #   (все три через META-INF/services, в этом порядке);
 │   │                              #   ScreenshotDiffExtension (в @UiTest) — после теста находит все ScreenshotMismatchError,
 │   │                              #   в том числе в assertAll, suppressed и причинах, и прикладывает их к Allure как image diff;
-│   │                              #   ThemeExtension (в @UiTest) — тема из @Theme: метод → класс → внешние классы @Nested,
+│   │                              #   ThemeExtension (в @UiTest) — тема из @Theme: метод → класс и его суперклассы → внешние классы @Nested,
 │   │                              #   по умолчанию LIGHT; пишет mui-mode в localStorage до первого рендера и эмулирует
 │   │                              #   prefers-color-scheme для Page и всех @Session; отдаёт тему параметром ColorTheme
 │   ├── stand/StandService         # сервисы стенда и признаки их готовности
@@ -134,7 +134,7 @@ class ProfileTest {
 ```
 
 - `@UiTest` на классе: `@Tag("ui")` и `@UsePlaywright(BrowserOptions.class)`, `BrowserTimeoutsExtension`, `TraceExtension` и `@Timeout(30)`. Таймауты Playwright: действия 5 с (`rfr.actionTimeout`), навигация 30 с (`rfr.navigationTimeout`); тест целиком — не дольше 30 с. Браузер запускается один раз на поток, перед каждым тестом создаётся новый контекст и `Page` (локаль `en-US`, окно 1920×1080, `data-test-id` для `getByTestId`) и передаётся в тест.
-- `@Theme(ColorTheme.DARK)` на классе или методе: тема приложения для `Page` и всех `@Session` теста. Задаётся через `localStorage['mui-mode']` до загрузки страницы, а не через `prefers-color-scheme`: MUI смотрит на системную тему только в режиме `system`, а по умолчанию у приложения `light`. Без аннотации — светлая тема. Чтобы прогнать одни тесты в двух темах, их кладут в абстрактный класс, а наследуют его `@Nested @Theme(LIGHT)` и `@Nested @Theme(DARK)`; тема приходит в тест параметром `ColorTheme` и входит в имя эталона (`MyTravelsThemeVisualTest`, `PeopleThemeVisualTest`).
+- `@Theme(ColorTheme.DARK)` на классе или методе: тема приложения для `Page` и всех `@Session` теста. Задаётся через `localStorage['mui-mode']` до загрузки страницы, а не через `prefers-color-scheme`: MUI смотрит на системную тему только в режиме `system`, а по умолчанию у приложения `light`. Без аннотации — светлая тема. `@Theme` и `@Session` работают только в классе с `@UiTest` (в том числе во вложенном `@Nested`), иначе `ExtensionConfigurationException`: так у `Page` и всех сессий теста всегда одна тема. Чтобы прогнать одни тесты в двух темах, их кладут в абстрактный класс, а наследуют его `@Nested @Theme(LIGHT)` и `@Nested @Theme(DARK)`; тема приходит в тест параметром `ColorTheme` и входит в имя эталона (`MyTravelsThemeVisualTest`, `PeopleThemeVisualTest`).
 - `@User` на параметре: перед тестом в `rangiffler-auth` создаётся пользователь со случайными именем и паролем (`@User(password = "...")` задаёт пароль явно). После теста он удаляется из обеих БД вместе со всеми своими данными. Профиль в `rangiffler-api` появляется при первом входе.
 - Тест — цепочка действий и проверок через Page Object. Правила написания Page Object: [`.claude/skills/rfr-page-objects/SKILL.md`](../.claude/skills/rfr-page-objects/SKILL.md).
 
