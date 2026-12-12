@@ -11,8 +11,11 @@ import io.student.rangiffler.jupiter.extension.ProbeTargetCondition;
 import io.student.rangiffler.session.GuestSession;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.platform.engine.TestExecutionResult;
@@ -112,6 +115,20 @@ class ThemeExtensionTest {
   }
 
   @Test
+  @DisplayName("The theme of a test does not reach the next test in the same browser")
+  void themeShouldNotOutliveItsTest() {
+    EngineExecutionResults results = execute(ThemeNextTestProbe.class);
+    results.testEvents().assertStatistics(stats -> stats.started(2).succeeded(2));
+    Map<String, String> facts = facts(results);
+
+    assertAll("A test without @Theme after a @Theme(DARK) test does not see a light app",
+        () -> assertEquals("dark", facts.get("firstHtmlClass"), "class of <html> in the first test"),
+        () -> assertEquals("light", facts.get("nextHtmlClass"), "class of <html> in the next test"),
+        () -> assertEquals("false", facts.get("nextPrefersDark"), "prefers-color-scheme: dark in the next test"),
+        () -> assertEquals("light", facts.get("nextMuiMode"), "localStorage mui-mode in the next test"));
+  }
+
+  @Test
   @DisplayName("A ColorTheme parameter outside a test method is not resolved by ThemeExtension")
   void colorThemeOutsideTestMethodShouldNotBeResolved() {
     Throwable failure = execute(ThemeParameterInBeforeAllProbe.class).containerEvents().failed().stream()
@@ -159,8 +176,12 @@ class ThemeExtensionTest {
   }
 
   static void reportTheme(Page page, TestReporter reporter) {
+    reportTheme(page, reporter, "");
+  }
+
+  static void reportTheme(Page page, TestReporter reporter, String prefix) {
     page.navigate(TestConfig.frontUrl());
-    reportLoadedTheme(page, reporter, "");
+    reportLoadedTheme(page, reporter, prefix);
   }
 
   static void reportLoadedTheme(Page page, TestReporter reporter, String prefix) {
@@ -274,5 +295,24 @@ final class ThemeParameterInBeforeAllProbe {
 
   @Test
   void observe() {
+  }
+}
+
+@UiTest
+@ProbeTarget
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+final class ThemeNextTestProbe {
+
+  @Test
+  @Order(1)
+  @Theme(ColorTheme.DARK)
+  void first(Page page, TestReporter reporter) {
+    ThemeExtensionTest.reportTheme(page, reporter, "first");
+  }
+
+  @Test
+  @Order(2)
+  void next(Page page, TestReporter reporter) {
+    ThemeExtensionTest.reportTheme(page, reporter, "next");
   }
 }
