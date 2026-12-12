@@ -32,12 +32,11 @@ class MyTravelsThemeVisualTest {
   abstract static class Screens {
 
     @Test
-    @Theme(ColorTheme.DARK)
     @DisplayName("Photo card matches its baseline")
     void photoCardShouldMatchBaseline(Page page, @User TestUser user, ColorTheme theme) {
       login(page, user)
           .photoCard(MockPhoto.PARIS.description())
-          .checkScreenshot("travels-card-paris-light");
+          .checkScreenshot("travels-card-paris-" + theme.mode());
     }
 
     @Test
