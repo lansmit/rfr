@@ -4,6 +4,8 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.ScreenshotAnimations;
+import com.microsoft.playwright.options.ScreenshotCaret;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
@@ -11,7 +13,10 @@ import io.student.rangiffler.network.AppResponses;
 import io.student.rangiffler.page.component.Header;
 import io.student.rangiffler.page.component.PeopleTable;
 import io.student.rangiffler.page.component.Snackbar;
+import io.student.rangiffler.visual.BaselineStore;
+import io.student.rangiffler.visual.ScreenshotAssertions;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public final class PeoplePage {
@@ -24,6 +29,7 @@ public final class PeoplePage {
   private final Snackbar snackbar;
   private final Locator searchInput;
   private final Locator searchButton;
+  private final Locator main;
   private Response peopleResponse;
 
   public PeoplePage(Page page) {
@@ -32,7 +38,7 @@ public final class PeoplePage {
     this.table = new PeopleTable(page);
     this.snackbar = new Snackbar(page);
 
-    Locator main = page.getByRole(AriaRole.MAIN);
+    this.main = page.getByRole(AriaRole.MAIN);
 
     this.searchInput = main.getByRole(AriaRole.TEXTBOX, new Locator.GetByRoleOptions().setName("search people").setExact(true));
     this.searchButton = main.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("search").setExact(true));
@@ -99,6 +105,14 @@ public final class PeoplePage {
   @Step("Check notification on People page with the server message: {message}")
   public PeoplePage checkServerMessage(String message) {
     snackbar.checkServerMessage(message);
+    return this;
+  }
+
+  @Step("Check screenshot of People page against baseline {name}")
+  public PeoplePage checkScreenshot(String name) {
+    main.getByRole(AriaRole.IMG).all().forEach(image -> assertThat(image).hasJSProperty("complete", true));
+    new ScreenshotAssertions(BaselineStore.current()).assertMatches(name, main.screenshot(
+        new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED).setCaret(ScreenshotCaret.HIDE)));
     return this;
   }
 
