@@ -31,6 +31,15 @@ class FriendsTabTest {
   }
 
   @Test
+  @DisplayName("Friend row matches the ARIA snapshot")
+  void friendRowShouldMatchAriaSnapshot(Page page, @User(friends = 1) TestUser user) {
+    login(page, user)
+        .table()
+        .row(user.friends().getFirst().username())
+        .checkAriaSnapshot("Russian Federation", FriendStatus.FRIEND);
+  }
+
+  @Test
   @DisplayName("Friends tab is empty when there are no friends")
   void friendsTabShouldBeEmptyWithoutFriends(Page page, @User(incomeInvitations = 1) TestUser user) {
     login(page, user)

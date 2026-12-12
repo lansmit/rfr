@@ -6,6 +6,9 @@ import io.qameta.allure.Step;
 import io.student.rangiffler.domain.FriendStatus;
 import io.student.rangiffler.domain.PeopleAction;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
@@ -65,6 +68,32 @@ public final class PeopleRow {
           }
         }
     );
+    return this;
+  }
+
+  @Step("Check ARIA snapshot of {this.username} without first name and surname: country {country}, status {status}")
+  public PeopleRow checkAriaSnapshot(String country, FriendStatus status) {
+    return checkAriaSnapshot("---", "---", country, status);
+  }
+
+  @Step("Check ARIA snapshot of {this.username}: first name {firstname}, surname {surname}, country {country}, status {status}")
+  public PeopleRow checkAriaSnapshot(String firstname, String surname, String country, FriendStatus status) {
+    List<String> buttons = status.actions().stream().map(PeopleAction::title).toList();
+    assertThat(self).matchesAriaSnapshot("""
+        - row "%1$s %2$s %3$s %4$s %5$s":
+          - /children: deep-equal
+          - cell
+          - rowheader "%1$s"
+          - cell "%2$s"
+          - cell "%3$s"
+          - cell "%4$s"
+          - cell "%5$s":
+        %6$s
+        """.formatted(username, firstname, surname, country,
+        status.labels().collect(Collectors.joining(" ")),
+        status.labels()
+            .map(label -> buttons.contains(label) ? "    - button \"" + label + "\"" : "    - text: " + label)
+            .collect(Collectors.joining("\n"))));
     return this;
   }
 

@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 public final class PhotoCard {
 
+  private final Locator self;
   private final String description;
   private final Locator actionsButton;
   private final Locator likeButton;
@@ -19,6 +20,7 @@ public final class PhotoCard {
   private final Locator likesCounter;
 
   public PhotoCard(Locator self, String description) {
+    this.self = self;
     this.description = description;
     this.actionsButton = self.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Photo actions").setExact(true));
     this.likeButton = self.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("like").setExact(true));
@@ -28,7 +30,21 @@ public final class PhotoCard {
 
   @Step("Check that photo '{this.description}' has {count} likes")
   public PhotoCard checkLikes(int count) {
-    assertThat(likesCounter).hasText(count + (count == 1 ? " like" : " likes"));
+    assertThat(likesCounter).hasText(likesText(count));
+    return this;
+  }
+
+  @Step("Check ARIA snapshot of photo '{this.description}': country {country}, owner actions {own}, liked {liked}, {likes} likes")
+  public PhotoCard checkAriaSnapshot(String country, boolean own, boolean liked, int likes) {
+    assertThat(self).matchesAriaSnapshot("""
+        - article "%1$s %2$s":
+          - /children: deep-equal
+          - img "%2$s"
+          - text: %1$s
+        %3$s  - paragraph: %2$s
+          - button "like" [pressed=%4$b]
+          - paragraph: %5$s
+        """.formatted(country, description, own ? "  - button \"Photo actions\"\n" : "", liked, likesText(likes)));
     return this;
   }
 
@@ -55,5 +71,9 @@ public final class PhotoCard {
         () -> assertThat(actionsButton).hasCount(0)
     );
     return this;
+  }
+
+  private String likesText(int likes) {
+    return likes + (likes == 1 ? " like" : " likes");
   }
 }
