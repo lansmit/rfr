@@ -5,6 +5,7 @@ import io.student.rangiffler.jupiter.extension.BrowserOptions;
 import io.student.rangiffler.jupiter.extension.BrowserTimeoutsExtension;
 import io.student.rangiffler.jupiter.extension.GqlStubsExtension;
 import io.student.rangiffler.jupiter.extension.ScreenshotDiffExtension;
+import io.student.rangiffler.jupiter.extension.ThemeExtension;
 import io.student.rangiffler.jupiter.extension.TraceExtension;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Timeout;
@@ -20,7 +21,7 @@ import java.lang.annotation.Target;
 @Tag("ui")
 @UsePlaywright(BrowserOptions.class)
 @ExtendWith({BrowserTimeoutsExtension.class, TraceExtension.class, GqlStubsExtension.class,
-    ScreenshotDiffExtension.class})
+    ScreenshotDiffExtension.class, ThemeExtension.class})
 @Timeout(30)
 public @interface UiTest {
 }
