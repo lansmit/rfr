@@ -3,12 +3,16 @@ package io.student.rangiffler.page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.ScreenshotAnimations;
+import com.microsoft.playwright.options.ScreenshotCaret;
 import io.qameta.allure.Step;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.Notification;
 import io.student.rangiffler.page.component.Header;
 import io.student.rangiffler.page.component.PhotoCard;
 import io.student.rangiffler.page.component.Snackbar;
+import io.student.rangiffler.visual.BaselineStore;
+import io.student.rangiffler.visual.ScreenshotAssertions;
 
 import org.junit.jupiter.api.function.Executable;
 
@@ -34,6 +38,7 @@ public final class MyTravelsPage {
   private final Locator countriesList;
   private final Locator resetCountryFilterButton;
   private final Locator photoCards;
+  private final Locator photoFeed;
   private final Locator peopleLink;
   private final Snackbar snackbar;
 
@@ -53,6 +58,7 @@ public final class MyTravelsPage {
     this.countriesList = page.getByRole(AriaRole.TOOLTIP);
     this.resetCountryFilterButton = main.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Reset country filter").setExact(true));
     this.photoCards = main.getByRole(AriaRole.ARTICLE);
+    this.photoFeed = main.getByTestId("photo-feed");
     this.peopleLink = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("People").setExact(true));
     this.snackbar = new Snackbar(page);
   }
@@ -143,6 +149,15 @@ public final class MyTravelsPage {
   @Step("Check that {count} photos are shown")
   public MyTravelsPage checkPhotosCount(int count) {
     assertThat(photoCards).hasCount(count);
+    return this;
+  }
+
+  @Step("Check screenshot of the photo feed against baseline {name}")
+  public MyTravelsPage checkFeedScreenshot(String name) {
+    assertThat(photoFeed).hasAttribute("aria-busy", "false");
+    photoFeed.getByRole(AriaRole.IMG).all().forEach(image -> assertThat(image).hasJSProperty("complete", true));
+    new ScreenshotAssertions(BaselineStore.current()).assertMatches(name, photoFeed.screenshot(
+        new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED).setCaret(ScreenshotCaret.HIDE)));
     return this;
   }
 

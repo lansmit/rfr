@@ -3,6 +3,8 @@ package io.student.rangiffler.config;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Tracing;
+import com.microsoft.playwright.options.ColorScheme;
+import com.microsoft.playwright.options.ReducedMotion;
 
 public final class BrowserSettings {
 
@@ -13,7 +15,11 @@ public final class BrowserSettings {
     return new Browser.NewContextOptions()
         .setViewportSize(TestConfig.viewportWidth(), TestConfig.viewportHeight())
         // keeps error messages in English on any machine (e.g. one with a Russian OS), otherwise tests checking the text fail
-        .setLocale("en-US");
+        .setLocale("en-US")
+        .setDeviceScaleFactor(1)
+        .setColorScheme(ColorScheme.LIGHT)
+        .setReducedMotion(ReducedMotion.REDUCE)
+        .setTimezoneId("UTC");
   }
 
   public static void applyTimeouts(BrowserContext context) {

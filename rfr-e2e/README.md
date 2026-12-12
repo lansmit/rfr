@@ -69,6 +69,7 @@ Trace (скриншоты, DOM-снимки, исходники) пишется 
 | `rfr.authMigrations` | `RFR_AUTHMIGRATIONS` | `../rfr-auth/src/main/resources/db/migration/rangiffler-auth` |
 | `rfr.apiMigrations` | `RFR_APIMIGRATIONS` | `../rfr-api/src/main/resources/db/migration/rangiffler-api` |
 | `rfr.screenshotDir` | `RFR_SCREENSHOTDIR` | `src/test/resources/screenshots` — базовые скриншоты, путь от каталога `rfr-e2e` |
+| `rfr.updateScreenshots` | `RFR_UPDATESCREENSHOTS` | `false`; `true` — режим обновления эталонов: нет эталона или он не совпал — записать текущий скриншот и пропустить тест (`BaselineWrittenException`), совпал — тест проходит без записи; новые PNG проверяют глазами в pull request |
 
 ## Структура
 
@@ -95,7 +96,8 @@ src/test/
 │   ├── visual/                    # скриншотные тесты: BaselineStore — эталоны в <rfr.screenshotDir>/<ОС>/<браузер>/<имя>.png;
 │   │                              #   ScreenshotAssertions — сравнение через image-comparison с допуском в % пикселей:
 │   │                              #   без эталона MissingBaselineException (тест прерван), при различии ScreenshotMismatchError
-│   │                              #   с ScreenshotDiff (эталон, текущий скриншот, разница); без JUnit Jupiter API и локаторов
+│   │                              #   с ScreenshotDiff (эталон, текущий скриншот, разница); без JUnit Jupiter API и локаторов;
+│   │                              #   при rfr.updateScreenshots=true записывает эталон и прерывает тест (BaselineWrittenException)
 │   ├── page/                      # Page Object: Landing, Login, Register, MyTravels, Profile
 │   │   └── component/             # общие куски UI: Header
 │   └── test/
@@ -105,6 +107,7 @@ src/test/
 └── resources/
     ├── sql/                       # запросы для создания и удаления пользователей
     ├── img/                       # тестовые картинки (аватары)
+    ├── screenshots/<ОС>/<браузер>/  # эталоны скриншотных тестов (*VisualTest), записываются с -Drfr.updateScreenshots=true
     └── gql/                       # тела ответов GraphQL для GqlStubs.respond
 ```
 

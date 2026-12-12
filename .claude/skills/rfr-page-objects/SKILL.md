@@ -39,6 +39,8 @@ description: Создание и изменение Page Object / компоне
     }
     ```
 
+18. **Скриншотная проверка — исключение из правила 9** *(добавлено)*. Метод `checkScreenshot(name)` (для части страницы — `check<Часть>Screenshot(name)`, например `MyTravelsPage.checkFeedScreenshot`) снимает элемент `locator.screenshot` с `ScreenshotAnimations.DISABLED` и `ScreenshotCaret.HIDE` и сравнивает его через `new ScreenshotAssertions(BaselineStore.current()).assertMatches(name, png)` из пакета `visual`. Сравнение не ретраит, поэтому до снимка метод web-first assertions дожидается готовности: изображения `hasJSProperty("complete", true)`, контейнер без `aria-busy`. Имя эталона передаёт тест. Элемент без роли для снимка получает `data-test-id` на фронте. Тест со скриншотами лежит в пакете фичи и содержит `Visual` в имени класса (`MyTravelsVisualTest`).
+
 ## Локаторы
 
 - `private final Locator` поля, инициализируются в конструкторе.

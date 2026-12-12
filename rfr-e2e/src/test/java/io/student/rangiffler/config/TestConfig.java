@@ -120,6 +120,10 @@ public final class TestConfig {
     return Path.of(get("screenshotDir", DEFAULT_SCREENSHOT_DIR));
   }
 
+  public static boolean updateScreenshots() {
+    return Boolean.parseBoolean(get("updateScreenshots", "false"));
+  }
+
   private static String get(String key, String defaultValue) {
     String value = System.getProperty("rfr." + key);
     if (isBlank(value)) {
