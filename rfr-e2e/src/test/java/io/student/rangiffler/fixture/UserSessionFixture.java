@@ -3,6 +3,7 @@ package io.student.rangiffler.fixture;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
+import io.student.rangiffler.domain.ColorTheme;
 import io.student.rangiffler.model.TestUser;
 import io.student.rangiffler.network.GqlStubs;
 import io.student.rangiffler.page.LandingPage;
@@ -17,8 +18,8 @@ public final class UserSessionFixture implements SessionFixture<UserSession> {
   private final SessionContext context;
   private final TestUser user;
 
-  public UserSessionFixture(Browser browser, TestUser user, Function<BrowserContext, Optional<GqlStubs>> stubsFactory) {
-    this.context = new SessionContext(browser, stubsFactory);
+  public UserSessionFixture(Browser browser, ColorTheme theme, TestUser user, Function<BrowserContext, Optional<GqlStubs>> stubsFactory) {
+    this.context = new SessionContext(browser, theme, stubsFactory);
     this.user = user;
   }
 

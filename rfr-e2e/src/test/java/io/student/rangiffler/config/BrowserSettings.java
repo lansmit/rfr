@@ -2,9 +2,11 @@ package io.student.rangiffler.config;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Tracing;
 import com.microsoft.playwright.options.ColorScheme;
 import com.microsoft.playwright.options.ReducedMotion;
+import io.student.rangiffler.domain.ColorTheme;
 
 public final class BrowserSettings {
 
@@ -20,6 +22,18 @@ public final class BrowserSettings {
         .setColorScheme(ColorScheme.LIGHT)
         .setReducedMotion(ReducedMotion.REDUCE)
         .setTimezoneId("UTC");
+  }
+
+  public static void applyTheme(BrowserContext context, ColorTheme theme) {
+    context.addInitScript("localStorage.setItem('mui-mode', '" + theme.mode() + "')");
+    context.onPage(page -> page.emulateMedia(new Page.EmulateMediaOptions().setColorScheme(colorScheme(theme))));
+  }
+
+  private static ColorScheme colorScheme(ColorTheme theme) {
+    return switch (theme) {
+      case LIGHT -> ColorScheme.LIGHT;
+      case DARK -> ColorScheme.DARK;
+    };
   }
 
   public static void applyTimeouts(BrowserContext context) {

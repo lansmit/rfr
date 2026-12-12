@@ -4,9 +4,11 @@ import com.microsoft.playwright.Page;
 import io.student.rangiffler.config.TestConfig;
 import io.student.rangiffler.domain.ColorTheme;
 import io.student.rangiffler.jupiter.annotation.ProbeTarget;
+import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.Theme;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.ProbeTargetCondition;
+import io.student.rangiffler.session.GuestSession;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
@@ -70,6 +72,17 @@ class ThemeExtensionTest {
         "class of <html> when the first page fired DOMContentLoaded");
   }
 
+  @Test
+  @DisplayName("@Theme of the test applies to the context of a @Session on its first page")
+  void themeShouldApplyToSessionContext() {
+    Map<String, String> facts = facts(run(ThemeSessionProbe.class));
+
+    assertAll("A @Session of a @Theme(DARK) test does not see a dark app",
+        () -> assertEquals("dark", facts.get("sessionHtmlClass"), "class of <html> in the session"),
+        () -> assertEquals("true", facts.get("sessionPrefersDark"), "prefers-color-scheme: dark in the session"),
+        () -> assertEquals("dark", facts.get("sessionMuiMode"), "localStorage mui-mode in the session"));
+  }
+
   // Playwright keeps its browser per thread: a thread of its own keeps the probe's browser apart from the caller's
   private static EngineExecutionResults run(Class<?> probe) {
     ExecutorService thread = Executors.newSingleThreadExecutor();
@@ -100,10 +113,18 @@ class ThemeExtensionTest {
 
   static void reportTheme(Page page, TestReporter reporter) {
     page.navigate(TestConfig.frontUrl());
+    reportLoadedTheme(page, reporter, "");
+  }
+
+  static void reportLoadedTheme(Page page, TestReporter reporter, String prefix) {
     reporter.publishEntry(Map.of(
-        "htmlClass", String.valueOf(page.evaluate("document.documentElement.className")),
-        "prefersDark", String.valueOf(page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches")),
-        "muiMode", String.valueOf(page.evaluate("localStorage.getItem('mui-mode')"))));
+        key(prefix, "htmlClass"), String.valueOf(page.evaluate("document.documentElement.className")),
+        key(prefix, "prefersDark"), String.valueOf(page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches")),
+        key(prefix, "muiMode"), String.valueOf(page.evaluate("localStorage.getItem('mui-mode')"))));
+  }
+
+  private static String key(String prefix, String fact) {
+    return prefix.isEmpty() ? fact : prefix + Character.toUpperCase(fact.charAt(0)) + fact.substring(1);
   }
 }
 
@@ -152,5 +173,16 @@ final class ThemeOnFirstPageProbe {
     page.navigate(TestConfig.frontUrl());
     reporter.publishEntry("htmlClassAtDomContentLoaded",
         String.valueOf(page.evaluate("window.htmlClassAtDomContentLoaded")));
+  }
+}
+
+@UiTest
+@ProbeTarget
+@Theme(ColorTheme.DARK)
+final class ThemeSessionProbe {
+
+  @Test
+  void observe(@Session GuestSession guest, TestReporter reporter) {
+    ThemeExtensionTest.reportLoadedTheme(guest.page(), reporter, "session");
   }
 }

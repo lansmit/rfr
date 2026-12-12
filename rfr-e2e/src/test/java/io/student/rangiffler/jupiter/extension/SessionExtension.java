@@ -103,10 +103,10 @@ public class SessionExtension implements BeforeTestExecutionCallback, ParameterR
     Function<BrowserContext, Optional<GqlStubs>> stubsFactory =
         sessionContext -> useStubs ? Optional.of(new GqlStubs(sessionContext)) : Optional.empty();
     if (parameter.getType() == UserSession.class && withUser) {
-      return new UserSessionFixture(browser(context), UserExtension.user(context, index), stubsFactory);
+      return new UserSessionFixture(browser(context), ThemeExtension.theme(context), UserExtension.user(context, index), stubsFactory);
     }
     if (parameter.getType() == GuestSession.class && !withUser) {
-      return new GuestSessionFixture(browser(context), stubsFactory);
+      return new GuestSessionFixture(browser(context), ThemeExtension.theme(context), stubsFactory);
     }
     throw new ExtensionConfigurationException(
         "@Session expects GuestSession without @User or UserSession with @User, got "
