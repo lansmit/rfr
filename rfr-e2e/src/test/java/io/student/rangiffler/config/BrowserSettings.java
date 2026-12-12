@@ -52,9 +52,10 @@ public final class BrowserSettings {
     context.tracing().start(traceOptions().setTitle(title));
   }
 
-  public static BrowserContext newContext(Browser browser) {
+  public static BrowserContext newContext(Browser browser, ColorTheme theme) {
     BrowserContext context = browser.newContext(contextOptions());
     applyTimeouts(context);
+    applyTheme(context, theme);
     return context;
   }
 }

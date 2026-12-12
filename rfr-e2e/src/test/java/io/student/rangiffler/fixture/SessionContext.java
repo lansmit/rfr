@@ -25,8 +25,7 @@ final class SessionContext {
   }
 
   Page open() {
-    context = BrowserSettings.newContext(browser);
-    BrowserSettings.applyTheme(context, theme);
+    context = BrowserSettings.newContext(browser, theme);
     BrowserSettings.startTracing(context, "session");
     stubs = stubsFactory.apply(context).orElse(null);
     return context.newPage();
