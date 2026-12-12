@@ -8,7 +8,7 @@
 ./gradlew :rfr-e2e:showTrace -Ptrace=<abs path to trace.zip>         # Trace Viewer
 ```
 
-- To debug a failing UI test, read its trace: it is saved for every failed UI test (also attached to Allure): `trace.zip` for the `Page` parameter's context, `trace-<parameter name>.zip` for each `@Session` context. Pass `-Drfr.trace=on` only to keep traces of passed tests.
+- To debug a failing UI test, flaky ones included, read its trace before rerunning it or changing code: reruns show how often it fails, the trace of a failed run shows why. It is saved for every failed UI test (also attached to Allure): `trace.zip` for the `Page` parameter's context, `trace-<parameter name>.zip` for each `@Session` context. Pass `-Drfr.trace=on` only to keep traces of passed tests.
 
 ## Running
 - Expect `./gradlew e2e` to run only UI tests (`@UiTest` carries `@Tag("ui")`) and `:rfr-e2e:test` everything else; `:rfr-e2e:test --tests` with an explicit filter runs UI tests too.
@@ -20,6 +20,7 @@
 ## Writing tests
 - Annotate UI test classes with `@UiTest` and take `Page` as a test parameter; don't create Playwright yourself. Put context settings into `config/BrowserSettings` (used by `@UsePlaywright` and by `@Session` contexts alike), and keep the locale `en-US` there: rfr-auth localizes messages by `Accept-Language`.
 - Take a second (third, …) browser as a `@Session @User UserSession` (logged in, `myTravelsPage()`) or `@Session GuestSession` (landing page) parameter; each gets its own context, closed after the test. A user related to the session's user (`alice.user().friends()`, `outcomeInvitations()`) logs into the main `Page` through `test/people/PeopleLogin.openAs`.
+- Stub GraphQL operations of the main `Page` through a `GqlStubs` parameter (at most one per test) and of a session through `@Session(useStubs = true)` → `session.stubs()`; never call `page.route` in a test.
 - Get users from a `@User TestUser` parameter. Don't create them through the UI unless registration is under test; cleanup in both DBs is automatic.
 - Log in only through the UI; never put tokens into localStorage.
 - Create and delete test data only through fixtures; never use broad `DELETE`/`TRUNCATE`: other tests' data lives in the same DBs.
