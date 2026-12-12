@@ -68,6 +68,7 @@ Trace (скриншоты, DOM-снимки, исходники) пишется 
 | `rfr.migrationCheck` | `RFR_MIGRATIONCHECK` | `false` (задача `e2e` ставит `true`): сверять миграции БД с бэкендами перед прогоном |
 | `rfr.authMigrations` | `RFR_AUTHMIGRATIONS` | `../rfr-auth/src/main/resources/db/migration/rangiffler-auth` |
 | `rfr.apiMigrations` | `RFR_APIMIGRATIONS` | `../rfr-api/src/main/resources/db/migration/rangiffler-api` |
+| `rfr.screenshotDir` | `RFR_SCREENSHOTDIR` | `src/test/resources/screenshots` — базовые скриншоты, путь от каталога `rfr-e2e` |
 
 ## Структура
 
@@ -80,7 +81,9 @@ src/test/
 │   │   └── extension/             # BrowserOptions (настройки @UsePlaywright), UserExtension; SuiteExtension — один раз на прогон,
 │   │                              #   AllureEnvironmentExtension — environment.properties для Allure,
 │   │                              #   StandReadinessExtension — ждёт стенд, StandSchemaExtension — сверка миграций
-│   │                              #   (все три через META-INF/services, в этом порядке)
+│   │                              #   (все три через META-INF/services, в этом порядке);
+│   │                              #   ScreenshotDiffExtension (в @UiTest) — после теста находит все ScreenshotMismatchError,
+│   │                              #   в том числе в assertAll, suppressed и причинах, и прикладывает их к Allure как image diff
 │   ├── stand/StandService         # сервисы стенда и признаки их готовности
 │   ├── fixture/UserFixture        # создание и удаление тестового пользователя
 │   ├── data/                      # JDBC-репозитории rangiffler-auth / rangiffler-api
@@ -89,6 +92,10 @@ src/test/
 │   ├── network/                   # GraphQL на уровне сети: ожидания ответов (AppResponses, AwaitedGqlOperation) и стабы GqlStubs —
 │   │                              #   hold (задержать), respond (ответ из файла), patch (одно поле настоящего ответа по JSON Path,
 │   │                              #   Jayway json-path), error (ошибка бэкенда); пакет знает только config
+│   ├── visual/                    # скриншотные тесты: BaselineStore — эталоны в <rfr.screenshotDir>/<ОС>/<браузер>/<имя>.png;
+│   │                              #   ScreenshotAssertions — сравнение через image-comparison с допуском в % пикселей:
+│   │                              #   без эталона MissingBaselineException (тест прерван), при различии ScreenshotMismatchError
+│   │                              #   с ScreenshotDiff (эталон, текущий скриншот, разница); без JUnit Jupiter API и локаторов
 │   ├── page/                      # Page Object: Landing, Login, Register, MyTravels, Profile
 │   │   └── component/             # общие куски UI: Header
 │   └── test/
