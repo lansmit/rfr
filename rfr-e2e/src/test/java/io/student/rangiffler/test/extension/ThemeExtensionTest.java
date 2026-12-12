@@ -8,6 +8,7 @@ import io.student.rangiffler.jupiter.annotation.Session;
 import io.student.rangiffler.jupiter.annotation.Theme;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.ProbeTargetCondition;
+import io.student.rangiffler.jupiter.extension.ThemeExtension;
 import io.student.rangiffler.session.GuestSession;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.TestReporter;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionConfigurationException;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.reporting.ReportEntry;
@@ -143,6 +146,12 @@ class ThemeExtensionTest {
         () -> assertTrue(failure.getMessage().startsWith("No ParameterResolver registered"), failure.getMessage()));
   }
 
+  @Test
+  @DisplayName("ThemeExtension outside a @UiTest class fails instead of opening a browser nobody closes")
+  void themeOutsideUiTestShouldFail() {
+    assertInstanceOf(ExtensionConfigurationException.class, failure(execute(ThemeWithoutUiTestProbe.class)));
+  }
+
   private static EngineExecutionResults run(Class<?> probe) {
     EngineExecutionResults results = execute(probe);
     results.testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
@@ -165,6 +174,14 @@ class ThemeExtensionTest {
     } finally {
       thread.shutdownNow();
     }
+  }
+
+  private static Throwable failure(EngineExecutionResults results) {
+    return results.testEvents().failed().stream()
+        .map(event -> event.getRequiredPayload(TestExecutionResult.class))
+        .flatMap(result -> result.getThrowable().stream())
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("probe did not fail"));
   }
 
   private static Map<String, String> facts(EngineExecutionResults results) {
@@ -314,5 +331,14 @@ final class ThemeNextTestProbe {
   @Order(2)
   void next(Page page, TestReporter reporter) {
     ThemeExtensionTest.reportTheme(page, reporter, "next");
+  }
+}
+
+@ProbeTarget
+@ExtendWith(ThemeExtension.class)
+final class ThemeWithoutUiTestProbe {
+
+  @Test
+  void observe() {
   }
 }

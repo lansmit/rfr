@@ -5,6 +5,7 @@ import io.student.rangiffler.config.BrowserSettings;
 import io.student.rangiffler.domain.ColorTheme;
 import io.student.rangiffler.jupiter.annotation.Theme;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
+import org.junit.jupiter.api.extension.ExtensionConfigurationException;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
@@ -16,6 +17,9 @@ public class ThemeExtension implements BeforeEachCallback, ParameterResolver {
 
   @Override
   public void beforeEach(ExtensionContext context) {
+    if (!UiTestClasses.isUiTest(context.getRequiredTestClass())) {
+      throw new ExtensionConfigurationException("@Theme needs a browser: annotate the test class with @UiTest");
+    }
     BrowserSettings.applyTheme(BrowserContextExtension.getOrCreateBrowserContext(context), theme(context));
   }
 
