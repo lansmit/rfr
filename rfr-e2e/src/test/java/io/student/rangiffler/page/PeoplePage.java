@@ -16,6 +16,9 @@ import io.student.rangiffler.page.component.Snackbar;
 import io.student.rangiffler.visual.BaselineStore;
 import io.student.rangiffler.visual.ScreenshotAssertions;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -106,6 +109,21 @@ public final class PeoplePage {
   @Step("Check notification on People page with the server message: {message}")
   public PeoplePage checkServerMessage(String message) {
     snackbar.checkServerMessage(message);
+    return this;
+  }
+
+  @Step("Check ARIA snapshot of People tabs with '{selected}' selected")
+  public PeoplePage checkTabsAriaSnapshot(PeopleTab selected) {
+    assertThat(content).matchesAriaSnapshot("""
+        - heading "People" [level=2]
+        - tablist "People tabs":
+          - /children: deep-equal
+        %1$s
+        - tabpanel "%2$s"
+        """.formatted(Arrays.stream(PeopleTab.values())
+            .map(tab -> "  - tab \"" + tab.title() + "\"" + (tab == selected ? " [selected]" : ""))
+            .collect(Collectors.joining("\n")),
+        selected.title()));
     return this;
   }
 

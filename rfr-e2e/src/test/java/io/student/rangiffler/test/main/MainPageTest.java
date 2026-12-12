@@ -1,6 +1,8 @@
 package io.student.rangiffler.test.main;
 
 import com.microsoft.playwright.Page;
+import io.student.rangiffler.domain.ColorTheme;
+import io.student.rangiffler.jupiter.annotation.Theme;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.model.TestUser;
@@ -22,5 +24,16 @@ class MainPageTest {
         .checkMainElements()
         .header()
         .checkUserIsLoggedIn();
+  }
+
+  @Test
+  @Theme(ColorTheme.DARK)
+  @DisplayName("Header tells screen readers that dark mode is on")
+  void headerShouldMatchAriaSnapshotInDarkTheme(Page page, @User TestUser user, ColorTheme theme) {
+    LandingPage.open(page)
+        .clickLogin()
+        .login(user.username(), user.password())
+        .header()
+        .checkAriaSnapshot(user.username(), theme);
   }
 }
