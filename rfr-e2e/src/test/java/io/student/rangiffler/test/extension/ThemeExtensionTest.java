@@ -9,10 +9,13 @@ import io.student.rangiffler.jupiter.annotation.Theme;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.ProbeTargetCondition;
 import io.student.rangiffler.session.GuestSession;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
+import org.junit.jupiter.api.extension.ParameterResolutionException;
+import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.reporting.ReportEntry;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
@@ -27,6 +30,8 @@ import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 @DisplayName("ThemeExtension")
@@ -106,16 +111,35 @@ class ThemeExtensionTest {
         () -> assertEquals("LIGHT", facts.get("themeParameter"), "ColorTheme parameter"));
   }
 
-  // Playwright keeps its browser per thread: a thread of its own keeps the probe's browser apart from the caller's
+  @Test
+  @DisplayName("A ColorTheme parameter outside a test method is not resolved by ThemeExtension")
+  void colorThemeOutsideTestMethodShouldNotBeResolved() {
+    Throwable failure = execute(ThemeParameterInBeforeAllProbe.class).containerEvents().failed().stream()
+        .map(event -> event.getRequiredPayload(TestExecutionResult.class))
+        .flatMap(result -> result.getThrowable().stream())
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("probe did not fail"));
+
+    // JUnit wraps an exception thrown by a resolver into ParameterResolutionException too; only the message tells them apart
+    assertAll("ThemeExtension took a ColorTheme parameter of @BeforeAll",
+        () -> assertInstanceOf(ParameterResolutionException.class, failure),
+        () -> assertTrue(failure.getMessage().startsWith("No ParameterResolver registered"), failure.getMessage()));
+  }
+
   private static EngineExecutionResults run(Class<?> probe) {
+    EngineExecutionResults results = execute(probe);
+    results.testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
+    return results;
+  }
+
+  // Playwright keeps its browser per thread: a thread of its own keeps the probe's browser apart from the caller's
+  private static EngineExecutionResults execute(Class<?> probe) {
     ExecutorService thread = Executors.newSingleThreadExecutor();
     try {
-      EngineExecutionResults results = thread.submit(() -> EngineTestKit.engine("junit-jupiter")
+      return thread.submit(() -> EngineTestKit.engine("junit-jupiter")
           .configurationParameter(ProbeTargetCondition.RUN_PROBES, "true")
           .selectors(selectClass(probe))
           .execute()).get(3, TimeUnit.MINUTES);
-      results.testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
-      return results;
     } catch (InterruptedException exception) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException("interrupted while " + probe.getSimpleName() + " ran", exception);
@@ -237,5 +261,18 @@ final class ThemeNestedOverEnclosingProbe {
   @Nested
   @Theme(ColorTheme.LIGHT)
   class Inner extends ThemeObservation {
+  }
+}
+
+@UiTest
+@ProbeTarget
+final class ThemeParameterInBeforeAllProbe {
+
+  @BeforeAll
+  static void setUp(ColorTheme theme) {
+  }
+
+  @Test
+  void observe() {
   }
 }

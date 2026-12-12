@@ -21,7 +21,8 @@ public class ThemeExtension implements BeforeEachCallback, ParameterResolver {
 
   @Override
   public boolean supportsParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
-    return parameterContext.getParameter().getType() == ColorTheme.class;
+    return parameterContext.getParameter().getType() == ColorTheme.class
+        && extensionContext.getTestMethod().filter(parameterContext.getDeclaringExecutable()::equals).isPresent();
   }
 
   @Override
