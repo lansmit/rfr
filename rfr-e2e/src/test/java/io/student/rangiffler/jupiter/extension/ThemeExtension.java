@@ -6,15 +6,27 @@ import io.student.rangiffler.domain.ColorTheme;
 import io.student.rangiffler.jupiter.annotation.Theme;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.ParameterContext;
+import org.junit.jupiter.api.extension.ParameterResolver;
 import org.junit.platform.commons.support.AnnotationSupport;
 
 import java.util.Optional;
 
-public class ThemeExtension implements BeforeEachCallback {
+public class ThemeExtension implements BeforeEachCallback, ParameterResolver {
 
   @Override
   public void beforeEach(ExtensionContext context) {
     BrowserSettings.applyTheme(BrowserContextExtension.getOrCreateBrowserContext(context), theme(context));
+  }
+
+  @Override
+  public boolean supportsParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
+    return parameterContext.getParameter().getType() == ColorTheme.class;
+  }
+
+  @Override
+  public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
+    return theme(extensionContext);
   }
 
   public static ColorTheme theme(ExtensionContext context) {

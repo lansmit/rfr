@@ -10,6 +10,7 @@ import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.extension.ProbeTargetCondition;
 import io.student.rangiffler.session.GuestSession;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestReporter;
 import org.junit.platform.engine.reporting.ReportEntry;
@@ -81,6 +82,28 @@ class ThemeExtensionTest {
         () -> assertEquals("dark", facts.get("sessionHtmlClass"), "class of <html> in the session"),
         () -> assertEquals("true", facts.get("sessionPrefersDark"), "prefers-color-scheme: dark in the session"),
         () -> assertEquals("dark", facts.get("sessionMuiMode"), "localStorage mui-mode in the session"));
+  }
+
+  @Test
+  @DisplayName("@Theme of the enclosing class reaches a @Nested test declared in its superclass, with the same ColorTheme parameter")
+  void enclosingClassThemeShouldReachNestedTest() {
+    Map<String, String> facts = facts(run(ThemeEnclosingProbe.class));
+
+    assertAll("A @Nested test in a @Theme(DARK) class does not see a dark app",
+        () -> assertEquals("dark", facts.get("htmlClass"), "class of <html>"),
+        () -> assertEquals("dark", facts.get("muiMode"), "localStorage mui-mode"),
+        () -> assertEquals("DARK", facts.get("themeParameter"), "ColorTheme parameter"));
+  }
+
+  @Test
+  @DisplayName("@Theme of a @Nested class beats @Theme of its enclosing class")
+  void nestedClassThemeShouldBeatEnclosingClassTheme() {
+    Map<String, String> facts = facts(run(ThemeNestedOverEnclosingProbe.class));
+
+    assertAll("A @Theme(LIGHT) @Nested class in a @Theme(DARK) class does not see a light app",
+        () -> assertEquals("light", facts.get("htmlClass"), "class of <html>"),
+        () -> assertEquals("light", facts.get("muiMode"), "localStorage mui-mode"),
+        () -> assertEquals("LIGHT", facts.get("themeParameter"), "ColorTheme parameter"));
   }
 
   // Playwright keeps its browser per thread: a thread of its own keeps the probe's browser apart from the caller's
@@ -184,5 +207,35 @@ final class ThemeSessionProbe {
   @Test
   void observe(@Session GuestSession guest, TestReporter reporter) {
     ThemeExtensionTest.reportLoadedTheme(guest.page(), reporter, "session");
+  }
+}
+
+abstract class ThemeObservation {
+
+  @Test
+  void observe(Page page, TestReporter reporter, ColorTheme theme) {
+    ThemeExtensionTest.reportTheme(page, reporter);
+    reporter.publishEntry("themeParameter", theme.name());
+  }
+}
+
+@UiTest
+@ProbeTarget
+@Theme(ColorTheme.DARK)
+final class ThemeEnclosingProbe {
+
+  @Nested
+  class Inner extends ThemeObservation {
+  }
+}
+
+@UiTest
+@ProbeTarget
+@Theme(ColorTheme.DARK)
+final class ThemeNestedOverEnclosingProbe {
+
+  @Nested
+  @Theme(ColorTheme.LIGHT)
+  class Inner extends ThemeObservation {
   }
 }
