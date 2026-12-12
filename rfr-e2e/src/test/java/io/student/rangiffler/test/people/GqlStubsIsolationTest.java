@@ -8,6 +8,8 @@ import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.model.TestUser;
 import io.student.rangiffler.network.GqlErrorType;
 import io.student.rangiffler.network.GqlStubs;
+import io.student.rangiffler.page.PeoplePage;
+import io.student.rangiffler.page.PeopleTab;
 import io.student.rangiffler.page.component.PeopleTable;
 import io.student.rangiffler.session.UserSession;
 import org.junit.jupiter.api.DisplayName;
@@ -37,18 +39,24 @@ class GqlStubsIsolationTest {
   }
 
   @Test
-  @DisplayName("Main context stub of GetFriends does not reach the session")
+  @DisplayName("Main context stub of GetFriends does not reach the session with its own active stubs")
   void mainStubShouldNotReachSession(Page page,
                                      GqlStubs stubs,
                                      @User(friends = 1) TestUser alice,
                                      @Session(useStubs = true) @User(friends = 1) UserSession bob) {
     String message = randomErrorMessage();
+    String sessionMessage = randomErrorMessage();
     stubs.error("GetFriends", GqlErrorType.BAD_REQUEST, message);
+    bob.stubs().orElseThrow().error("GetPeople", GqlErrorType.BAD_REQUEST, sessionMessage);
 
     PeopleLogin.openAs(page, alice)
         .table()
         .checkLoadError(message);
-    checkRealFriend(bob.myTravelsPage().clickPeople().table(), bob.user());
+    PeoplePage bobPeople = bob.myTravelsPage().clickPeople();
+    checkRealFriend(bobPeople.table(), bob.user());
+    bobPeople.clickTab(PeopleTab.ALL_PEOPLE)
+        .table()
+        .checkLoadError(sessionMessage);
   }
 
   private static void checkRealFriend(PeopleTable table, TestUser user) {
