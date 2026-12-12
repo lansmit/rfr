@@ -13,6 +13,7 @@ import io.student.rangiffler.session.GuestSession;
 import io.student.rangiffler.session.UserSession;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -119,6 +120,12 @@ class SessionExtensionTest {
   @DisplayName("A guest browser stays logged out while another browser in the same test is logged in")
   void guestBrowserShouldNotShareLogin() {
     run(SessionIsolationProbe.class).testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
+  }
+
+  @Test
+  @DisplayName("A test in a @Nested class of a @UiTest class gets a session as well")
+  void sessionShouldOpenInNestedClass() {
+    run(SessionNestedProbe.class).testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
   }
 
   // Playwright keeps its browser per thread: a thread of its own keeps the probe's browser apart from the caller's
@@ -287,5 +294,19 @@ final class SessionIsolationProbe {
   void probe(@Session @User UserSession user, @Session GuestSession guest) {
     user.myTravelsPage().header().checkUserIsLoggedIn();
     guest.landingPage().checkUserIsNotLoggedIn();
+  }
+}
+
+@UiTest
+@ProbeTarget
+final class SessionNestedProbe {
+
+  @Nested
+  class Inner {
+
+    @Test
+    void probe(@Session GuestSession guest) {
+      guest.landingPage().checkUserIsNotLoggedIn();
+    }
   }
 }

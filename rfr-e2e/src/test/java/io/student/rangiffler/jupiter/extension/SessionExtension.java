@@ -94,8 +94,18 @@ public class SessionExtension implements BeforeTestExecutionCallback, ParameterR
     return parameter.isNamePresent() ? parameter.getName() : "session-" + index;
   }
 
+  // a @Nested class runs under the @UsePlaywright of its outermost class
+  private static boolean underPlaywright(Class<?> testClass) {
+    for (Class<?> type = testClass; type != null; type = type.getEnclosingClass()) {
+      if (AnnotationSupport.isAnnotated(type, UsePlaywright.class)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static SessionFixture<?> fixture(ExtensionContext context, Parameter parameter, int index) {
-    if (!AnnotationSupport.isAnnotated(context.getRequiredTestClass(), UsePlaywright.class)) {
+    if (!underPlaywright(context.getRequiredTestClass())) {
       throw new ExtensionConfigurationException("@Session needs a browser: annotate the test class with @UiTest");
     }
     boolean withUser = parameter.isAnnotationPresent(User.class);
