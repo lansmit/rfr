@@ -8,7 +8,7 @@
 ./gradlew :rfr-e2e:showTrace -Ptrace=<abs path to trace.zip>         # Trace Viewer
 ```
 
-- To debug a failing UI test, read its trace: it is saved for every failed UI test (also attached to Allure): `trace.zip` for the `Page` parameter's context, `trace-<parameter name>.zip` for each `@Session` context. Pass `-Drfr.trace=on` only to keep traces of passed tests.
+- To debug a failing UI test, flaky ones included, read its trace before rerunning it or changing code: reruns show how often it fails, the trace of a failed run shows why. It is saved for every failed UI test (also attached to Allure): `trace.zip` for the `Page` parameter's context, `trace-<parameter name>.zip` for each `@Session` context. Pass `-Drfr.trace=on` only to keep traces of passed tests.
 
 ## Running
 - Expect `./gradlew e2e` to run only UI tests (`@UiTest` carries `@Tag("ui")`) and `:rfr-e2e:test` everything else; `:rfr-e2e:test --tests` with an explicit filter runs UI tests too.
