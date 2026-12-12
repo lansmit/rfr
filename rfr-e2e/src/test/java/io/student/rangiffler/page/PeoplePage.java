@@ -54,7 +54,10 @@ public final class PeoplePage {
   // the page opens on the Friends tab: its list is the response checkNoPeople() reads
   static PeoplePage openedBy(Page page, Runnable navigation) {
     PeoplePage peoplePage = new PeoplePage(page);
-    peoplePage.peopleResponse = page.waitForResponse(AppResponses.friendsLoaded(), navigation);
+    peoplePage.peopleResponse = page.waitForResponse(
+        AppResponses.friendsLoaded(),
+        new Page.WaitForResponseOptions().setTimeout(TestConfig.navigationTimeout().toMillis()),
+        navigation);
     return peoplePage;
   }
 
