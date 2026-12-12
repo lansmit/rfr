@@ -29,7 +29,7 @@ public final class PeoplePage {
   private final Snackbar snackbar;
   private final Locator searchInput;
   private final Locator searchButton;
-  private final Locator main;
+  private final Locator content;
   private Response peopleResponse;
 
   public PeoplePage(Page page) {
@@ -38,7 +38,8 @@ public final class PeoplePage {
     this.table = new PeopleTable(page);
     this.snackbar = new Snackbar(page);
 
-    this.main = page.getByRole(AriaRole.MAIN);
+    Locator main = page.getByRole(AriaRole.MAIN);
+    this.content = main.getByTestId("people-page");
 
     this.searchInput = main.getByRole(AriaRole.TEXTBOX, new Locator.GetByRoleOptions().setName("search people").setExact(true));
     this.searchButton = main.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("search").setExact(true));
@@ -110,8 +111,8 @@ public final class PeoplePage {
 
   @Step("Check screenshot of People page against baseline {name}")
   public PeoplePage checkScreenshot(String name) {
-    main.getByRole(AriaRole.IMG).all().forEach(image -> assertThat(image).hasJSProperty("complete", true));
-    new ScreenshotAssertions(BaselineStore.current()).assertMatches(name, main.screenshot(
+    content.getByRole(AriaRole.IMG).all().forEach(image -> assertThat(image).hasJSProperty("complete", true));
+    new ScreenshotAssertions(BaselineStore.current()).assertMatches(name, content.screenshot(
         new Locator.ScreenshotOptions().setAnimations(ScreenshotAnimations.DISABLED).setCaret(ScreenshotCaret.HIDE)));
     return this;
   }

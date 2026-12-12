@@ -43,7 +43,7 @@ export const PeoplePage = () => {
     }
 
     return (
-        <Container maxWidth="lg" sx={{pb: 6}}>
+        <Container maxWidth="lg" data-test-id="people-page" sx={{pb: 6}}>
             <Typography variant="h4" component="h2" sx={{mb: 2}}>
                 People
             </Typography>
