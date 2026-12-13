@@ -49,6 +49,8 @@ export const ImageUpload: FC<ImageUploadInterface> = ({
                 id="image__input"
                 type="file"
                 hidden
+                // MUI's dialog focus trap ignores the hidden attribute and would send Tab to this input
+                tabIndex={-1}
                 onChange={handleUpload}
             />
             {isAvatar ? (

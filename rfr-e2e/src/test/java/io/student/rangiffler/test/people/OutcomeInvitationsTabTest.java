@@ -30,6 +30,16 @@ class OutcomeInvitationsTabTest {
   }
 
   @Test
+  @DisplayName("Invitee row matches the ARIA snapshot")
+  void inviteeRowShouldMatchAriaSnapshot(Page page, @User(outcomeInvitations = 1) TestUser user) {
+    login(page, user)
+        .openTab(PeopleTab.OUTCOME_INVITATIONS)
+        .table()
+        .row(user.outcomeInvitations().getFirst().username())
+        .checkAriaSnapshot("Russian Federation", FriendStatus.INVITATION_SENT);
+  }
+
+  @Test
   @DisplayName("Outcome invitations tab is empty when there are no outcome invitations")
   void outcomeInvitationsTabShouldBeEmptyWithoutOutcomeInvitations(Page page, @User(friends = 1) TestUser user) {
     login(page, user)

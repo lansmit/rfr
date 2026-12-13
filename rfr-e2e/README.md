@@ -68,6 +68,8 @@ Trace (скриншоты, DOM-снимки, исходники) пишется 
 | `rfr.migrationCheck` | `RFR_MIGRATIONCHECK` | `false` (задача `e2e` ставит `true`): сверять миграции БД с бэкендами перед прогоном |
 | `rfr.authMigrations` | `RFR_AUTHMIGRATIONS` | `../rfr-auth/src/main/resources/db/migration/rangiffler-auth` |
 | `rfr.apiMigrations` | `RFR_APIMIGRATIONS` | `../rfr-api/src/main/resources/db/migration/rangiffler-api` |
+| `rfr.screenshotDir` | `RFR_SCREENSHOTDIR` | `src/test/resources/screenshots` — базовые скриншоты, путь от каталога `rfr-e2e` |
+| `rfr.updateScreenshots` | `RFR_UPDATESCREENSHOTS` | `false`; `true` — режим обновления эталонов: нет эталона или он не совпал — записать текущий скриншот и пропустить тест (`BaselineWrittenException`), совпал — тест проходит без записи; новые PNG проверяют глазами в pull request |
 
 ## Структура
 
@@ -76,11 +78,16 @@ src/test/
 ├── java/io/student/rangiffler/
 │   ├── config/TestConfig          # адреса стенда, БД, headless
 │   ├── jupiter/
-│   │   ├── annotation/            # @UiTest, @User
+│   │   ├── annotation/            # @UiTest, @User, @Theme (тема приложения на классе или методе)
 │   │   └── extension/             # BrowserOptions (настройки @UsePlaywright), UserExtension; SuiteExtension — один раз на прогон,
 │   │                              #   AllureEnvironmentExtension — environment.properties для Allure,
 │   │                              #   StandReadinessExtension — ждёт стенд, StandSchemaExtension — сверка миграций
-│   │                              #   (все три через META-INF/services, в этом порядке)
+│   │                              #   (все три через META-INF/services, в этом порядке);
+│   │                              #   ScreenshotDiffExtension (в @UiTest) — после теста находит все ScreenshotMismatchError,
+│   │                              #   в том числе в assertAll, suppressed и причинах, и прикладывает их к Allure как image diff;
+│   │                              #   ThemeExtension (в @UiTest) — тема из @Theme: метод → класс и его суперклассы → внешние классы @Nested,
+│   │                              #   по умолчанию LIGHT; пишет mui-mode в localStorage до первого рендера и эмулирует
+│   │                              #   prefers-color-scheme для Page и всех @Session; отдаёт тему параметром ColorTheme
 │   ├── stand/StandService         # сервисы стенда и признаки их готовности
 │   ├── fixture/UserFixture        # создание и удаление тестового пользователя
 │   ├── data/                      # JDBC-репозитории rangiffler-auth / rangiffler-api
@@ -89,6 +96,11 @@ src/test/
 │   ├── network/                   # GraphQL на уровне сети: ожидания ответов (AppResponses, AwaitedGqlOperation) и стабы GqlStubs —
 │   │                              #   hold (задержать), respond (ответ из файла), patch (одно поле настоящего ответа по JSON Path,
 │   │                              #   Jayway json-path), error (ошибка бэкенда); пакет знает только config
+│   ├── visual/                    # скриншотные тесты: BaselineStore — эталоны в <rfr.screenshotDir>/<ОС>/<браузер>/<имя>.png;
+│   │                              #   ScreenshotAssertions — сравнение через image-comparison с допуском в % пикселей:
+│   │                              #   без эталона MissingBaselineException (тест прерван), при различии ScreenshotMismatchError
+│   │                              #   с ScreenshotDiff (эталон, текущий скриншот, разница); без JUnit Jupiter API и локаторов;
+│   │                              #   при rfr.updateScreenshots=true записывает эталон и прерывает тест (BaselineWrittenException)
 │   ├── page/                      # Page Object: Landing, Login, Register, MyTravels, Profile
 │   │   └── component/             # общие куски UI: Header
 │   └── test/
@@ -98,6 +110,8 @@ src/test/
 └── resources/
     ├── sql/                       # запросы для создания и удаления пользователей
     ├── img/                       # тестовые картинки (аватары)
+    ├── screenshots/<ОС>/<браузер>/  # эталоны скриншотных тестов (*VisualTest), записываются с -Drfr.updateScreenshots=true;
+    │                                #   у тестов в двух темах имя оканчивается на -light / -dark
     └── gql/                       # тела ответов GraphQL для GqlStubs.respond
 ```
 
@@ -120,6 +134,7 @@ class ProfileTest {
 ```
 
 - `@UiTest` на классе: `@Tag("ui")` и `@UsePlaywright(BrowserOptions.class)`, `BrowserTimeoutsExtension`, `TraceExtension` и `@Timeout(30)`. Таймауты Playwright: действия 5 с (`rfr.actionTimeout`), навигация 30 с (`rfr.navigationTimeout`); тест целиком — не дольше 30 с. Браузер запускается один раз на поток, перед каждым тестом создаётся новый контекст и `Page` (локаль `en-US`, окно 1920×1080, `data-test-id` для `getByTestId`) и передаётся в тест.
+- `@Theme(ColorTheme.DARK)` на классе или методе: тема приложения для `Page` и всех `@Session` теста. Задаётся через `localStorage['mui-mode']` до загрузки страницы, а не через `prefers-color-scheme`: MUI смотрит на системную тему только в режиме `system`, а по умолчанию у приложения `light`. Без аннотации — светлая тема. `@Theme` и `@Session` работают только в классе с `@UiTest` (в том числе во вложенном `@Nested`), иначе `ExtensionConfigurationException`: так у `Page` и всех сессий теста всегда одна тема. Чтобы прогнать одни тесты в двух темах, их кладут в абстрактный класс, а наследуют его `@Nested @Theme(LIGHT)` и `@Nested @Theme(DARK)`; тема приходит в тест параметром `ColorTheme` и входит в имя эталона (`MyTravelsThemeVisualTest`, `PeopleThemeVisualTest`).
 - `@User` на параметре: перед тестом в `rangiffler-auth` создаётся пользователь со случайными именем и паролем (`@User(password = "...")` задаёт пароль явно). После теста он удаляется из обеих БД вместе со всеми своими данными. Профиль в `rangiffler-api` появляется при первом входе.
 - Тест — цепочка действий и проверок через Page Object. Правила написания Page Object: [`.claude/skills/rfr-page-objects/SKILL.md`](../.claude/skills/rfr-page-objects/SKILL.md).
 

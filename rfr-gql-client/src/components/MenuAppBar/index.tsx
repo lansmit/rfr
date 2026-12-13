@@ -98,6 +98,7 @@ export const MenuAppBar: FC<MenuAppBarInterface> = ({sidebarState, handleChangeS
                         <Tooltip title={isDark ? "Light mode" : "Dark mode"}>
                             <IconButton
                                 aria-label="Toggle dark mode"
+                                aria-pressed={isDark}
                                 color="inherit"
                                 onClick={() => setMode(isDark ? "light" : "dark")}
                             >

@@ -1,5 +1,6 @@
 package io.student.rangiffler.config;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
 
@@ -21,6 +22,7 @@ public final class TestConfig {
   private static final String DEFAULT_AUTH_MIGRATIONS = "../rfr-auth/src/main/resources/db/migration/rangiffler-auth";
   private static final String DEFAULT_API_MIGRATIONS = "../rfr-api/src/main/resources/db/migration/rangiffler-api";
   private static final String DEFAULT_FEED_MOCKS = "../rfr-api/src/main/resources/mock";
+  private static final String DEFAULT_SCREENSHOT_DIR = "src/test/resources/screenshots";
 
   private TestConfig() {
   }
@@ -112,6 +114,14 @@ public final class TestConfig {
 
   public static String feedMocks() {
     return get("feedMocks", DEFAULT_FEED_MOCKS);
+  }
+
+  public static Path screenshotDir() {
+    return Path.of(get("screenshotDir", DEFAULT_SCREENSHOT_DIR));
+  }
+
+  public static boolean updateScreenshots() {
+    return Boolean.parseBoolean(get("updateScreenshots", "false"));
   }
 
   private static String get(String key, String defaultValue) {

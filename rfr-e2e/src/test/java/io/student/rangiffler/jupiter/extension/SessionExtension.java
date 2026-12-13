@@ -3,7 +3,6 @@ package io.student.rangiffler.jupiter.extension;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.impl.junit.BrowserExtension;
-import com.microsoft.playwright.junit.UsePlaywright;
 import io.student.rangiffler.fixture.GuestSessionFixture;
 import io.student.rangiffler.fixture.SessionFixture;
 import io.student.rangiffler.fixture.UserSessionFixture;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
-import org.junit.platform.commons.support.AnnotationSupport;
 
 // Sessions are created in beforeTestExecution, not beforeEach: the user of a UserSession comes from UserExtension,
 // and only by beforeTestExecution are all beforeEach callbacks guaranteed to be done, whatever the registration order.
@@ -95,7 +93,7 @@ public class SessionExtension implements BeforeTestExecutionCallback, ParameterR
   }
 
   private static SessionFixture<?> fixture(ExtensionContext context, Parameter parameter, int index) {
-    if (!AnnotationSupport.isAnnotated(context.getRequiredTestClass(), UsePlaywright.class)) {
+    if (!UiTestClasses.isUiTest(context.getRequiredTestClass())) {
       throw new ExtensionConfigurationException("@Session needs a browser: annotate the test class with @UiTest");
     }
     boolean withUser = parameter.isAnnotationPresent(User.class);
@@ -103,10 +101,10 @@ public class SessionExtension implements BeforeTestExecutionCallback, ParameterR
     Function<BrowserContext, Optional<GqlStubs>> stubsFactory =
         sessionContext -> useStubs ? Optional.of(new GqlStubs(sessionContext)) : Optional.empty();
     if (parameter.getType() == UserSession.class && withUser) {
-      return new UserSessionFixture(browser(context), UserExtension.user(context, index), stubsFactory);
+      return new UserSessionFixture(browser(context), ThemeExtension.theme(context), UserExtension.user(context, index), stubsFactory);
     }
     if (parameter.getType() == GuestSession.class && !withUser) {
-      return new GuestSessionFixture(browser(context), stubsFactory);
+      return new GuestSessionFixture(browser(context), ThemeExtension.theme(context), stubsFactory);
     }
     throw new ExtensionConfigurationException(
         "@Session expects GuestSession without @User or UserSession with @User, got "

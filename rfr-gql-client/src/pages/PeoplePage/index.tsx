@@ -42,8 +42,14 @@ export const PeoplePage = () => {
         }
     }
 
+    // only the selected tab's panel is rendered, so only that tab may point at it
+    const tabA11yProps = (value: string) => ({
+        id: `simple-tab-${value}`,
+        "aria-controls": tabValue === value ? `simple-tabpanel-${value}` : undefined,
+    });
+
     return (
-        <Container maxWidth="lg" sx={{pb: 6}}>
+        <Container maxWidth="lg" data-test-id="people-page" sx={{pb: 6}}>
             <Typography variant="h4" component="h2" sx={{mb: 2}}>
                 People
             </Typography>
@@ -55,10 +61,10 @@ export const PeoplePage = () => {
                     variant="scrollable"
                     allowScrollButtonsMobile
                 >
-                    <Tab label="Friends" value="friends"/>
-                    <Tab label="All People" value="all"/>
-                    <Tab label="Outcome invitations" value="outcome"/>
-                    <Tab label="Income invitations" value="income"/>
+                    <Tab label="Friends" value="friends" {...tabA11yProps("friends")}/>
+                    <Tab label="All People" value="all" {...tabA11yProps("all")}/>
+                    <Tab label="Outcome invitations" value="outcome" {...tabA11yProps("outcome")}/>
+                    <Tab label="Income invitations" value="income" {...tabA11yProps("income")}/>
                 </Tabs>
             </Box>
             {

@@ -1,11 +1,15 @@
 package io.student.rangiffler.test.extension;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.junit.UsePlaywright;
 import io.student.rangiffler.data.db.AuthAccount;
 import io.student.rangiffler.jupiter.annotation.ProbeTarget;
 import io.student.rangiffler.jupiter.annotation.Session;
+import io.student.rangiffler.jupiter.annotation.Theme;
 import io.student.rangiffler.jupiter.annotation.UiTest;
 import io.student.rangiffler.jupiter.annotation.User;
+import io.student.rangiffler.domain.ColorTheme;
+import io.student.rangiffler.jupiter.extension.BrowserOptions;
 import io.student.rangiffler.jupiter.extension.ProbeTargetCondition;
 import io.student.rangiffler.jupiter.extension.SessionExtension;
 import io.student.rangiffler.model.TestUser;
@@ -13,6 +17,7 @@ import io.student.rangiffler.session.GuestSession;
 import io.student.rangiffler.session.UserSession;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -119,6 +124,18 @@ class SessionExtensionTest {
   @DisplayName("A guest browser stays logged out while another browser in the same test is logged in")
   void guestBrowserShouldNotShareLogin() {
     run(SessionIsolationProbe.class).testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
+  }
+
+  @Test
+  @DisplayName("A test in a @Nested class of a @UiTest class gets a session as well")
+  void sessionShouldOpenInNestedClass() {
+    run(SessionNestedProbe.class).testEvents().assertStatistics(stats -> stats.started(1).succeeded(1));
+  }
+
+  @Test
+  @DisplayName("@Session under a bare @UsePlaywright fails: without @UiTest the main Page would ignore @Theme")
+  void sessionWithoutUiTestShouldFail() {
+    assertInstanceOf(ExtensionConfigurationException.class, failure(run(SessionWithoutUiTestProbe.class)));
   }
 
   // Playwright keeps its browser per thread: a thread of its own keeps the probe's browser apart from the caller's
@@ -287,5 +304,29 @@ final class SessionIsolationProbe {
   void probe(@Session @User UserSession user, @Session GuestSession guest) {
     user.myTravelsPage().header().checkUserIsLoggedIn();
     guest.landingPage().checkUserIsNotLoggedIn();
+  }
+}
+
+@UiTest
+@ProbeTarget
+final class SessionNestedProbe {
+
+  @Nested
+  class Inner {
+
+    @Test
+    void probe(@Session GuestSession guest) {
+      guest.landingPage().checkUserIsNotLoggedIn();
+    }
+  }
+}
+
+@UsePlaywright(BrowserOptions.class)
+@ProbeTarget
+@Theme(ColorTheme.DARK)
+final class SessionWithoutUiTestProbe {
+
+  @Test
+  void probe(@Session GuestSession guest) {
   }
 }

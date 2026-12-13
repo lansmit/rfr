@@ -30,6 +30,16 @@ class IncomeInvitationsTabTest {
   }
 
   @Test
+  @DisplayName("Inviter row matches the ARIA snapshot")
+  void inviterRowShouldMatchAriaSnapshot(Page page, @User(incomeInvitations = 1) TestUser user) {
+    login(page, user)
+        .openTab(PeopleTab.INCOME_INVITATIONS)
+        .table()
+        .row(user.incomeInvitations().getFirst().username())
+        .checkAriaSnapshot("Russian Federation", FriendStatus.INVITATION_RECEIVED);
+  }
+
+  @Test
   @DisplayName("Income invitations tab is empty when there are no income invitations")
   void incomeInvitationsTabShouldBeEmptyWithoutIncomeInvitations(Page page, @User(friends = 1) TestUser user) {
     login(page, user)

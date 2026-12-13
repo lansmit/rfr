@@ -11,3 +11,6 @@
 ## Registration
 - To register over HTTP, `GET /register` first and post the form with its CSRF token in the same session. Expect 201 on success and 400 with the same form on a validation error or taken username.
 - Expect U+00A0 to pass the no-whitespace check: it uses `Character.isWhitespace`.
+
+## Version
+- When changing the module, raise the minor version in `build.gradle` once per pull request, relative to where the branch left `master` (`X.Y.Z` → `X.(Y+1).0`); the `Stop` hook `.claude/hooks/version-bump.sh` blocks the end of a turn until then. Details: section «Версия» in `README.md`.
