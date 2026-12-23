@@ -17,7 +17,6 @@ public final class AllureSql extends SimpleJdbcEventListener {
   @Override
   public void onAfterAnyExecute(StatementInformation statement, long elapsed, SQLException failure) {
     AllureLifecycle lifecycle = Allure.getLifecycle();
-    // outside a test or fixture there is nothing to attach the step to
     lifecycle.getCurrentExecutableKey()
         .ifPresent(parentKey -> lifecycle.logStep(parentKey, step(statement, failure)));
   }

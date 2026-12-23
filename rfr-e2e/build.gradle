@@ -31,6 +31,7 @@ dependencies {
     testImplementation platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion")
 
     testImplementation "io.qameta.allure:allure-jupiter"
+    testImplementation "io.qameta.allure:allure-junit-platform"
     testImplementation "io.qameta.allure:allure-playwright"
     testImplementation "com.microsoft.playwright:playwright:$playwrightVersion"
 
