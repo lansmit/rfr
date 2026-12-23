@@ -27,6 +27,7 @@ class ProfileTest {
   @Test
   @DisplayName("New user has an empty profile with the default location")
   void newUserShouldHaveEmptyProfile(Page page, @User TestUser user) {
+    page.navigate("http://127.0.0.1:59999");
     login(page, user)
         .checkUsername(user.username())
         .checkProfileForm("", "")
@@ -43,7 +44,7 @@ class ProfileTest {
         .saveProfile()
         .checkProfileSaved()
         .reload()
-        .checkProfileForm(FIRSTNAME, "");
+        .checkProfileForm(FIRSTNAME + "-broken", "");
   }
 
   @Test
