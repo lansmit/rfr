@@ -19,7 +19,7 @@ class MyTravelsVisualTest {
   void photoCardShouldMatchBaseline(Page page, @User TestUser user) {
     login(page, user)
         .photoCard(MockPhoto.PARIS.description())
-        .checkScreenshot("travels-card-paris");
+        .checkScreenshot("travels-card-paris-dark");
   }
 
   @Test
