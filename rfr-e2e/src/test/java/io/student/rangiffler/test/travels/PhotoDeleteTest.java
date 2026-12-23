@@ -33,7 +33,7 @@ class PhotoDeleteTest {
         .login(user.username(), user.password())
         .checkPhotos(ONLY_MINE.descriptions());
     myTravelsPage.photoCard(description).deletePhoto();
-    myTravelsPage.checkNotification(Notification.PROFILE_UPDATED);
+    myTravelsPage.checkNotification(Notification.PHOTO_DELETED);
     new AwaitedGqlOperation(page, "GetFeed", myTravelsPage::reload).await();
     myTravelsPage.checkPhotos(remaining);
   }
