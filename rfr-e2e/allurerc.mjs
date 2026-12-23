@@ -30,4 +30,24 @@ export default {
       },
     },
   ],
+  resolutions: {
+    knownIssuesPath: fileURLToPath(new URL("build/known-issues.json", import.meta.url)),
+    links: {
+      github: {
+        urlTemplate: "https://github.com/lansmit/rfr/issues/%s",
+        nameTemplate: "#%s",
+      },
+    },
+    rules: [
+      {
+        resolution: "issue",
+        issue: { id: "10", type: "github" },
+        testCaseId: [
+          "[engine:junit-jupiter]/[class:io.student.rangiffler.test.travels.PhotoDeleteTest]/[method:deletedPhotoShouldDisappearAfterReload(com.microsoft.playwright.Page, io.student.rangiffler.model.TestUser)]",
+        ],
+        messageRegexp: "^Feed does not show exactly the photos",
+        comment: "deletePhoto in rfr-api is a mock: the deleted photo stays in the feed after reload",
+      },
+    ],
+  },
 };
