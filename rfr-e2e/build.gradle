@@ -57,6 +57,13 @@ allure {
     adapter {
         autoconfigure.set(false)
     }
+    report {
+        configFile = file('allurerc.mjs')
+    }
+}
+
+tasks.named('allureReport') {
+    clean = true
 }
 
 tasks.register('installPlaywright', JavaExec) {
