@@ -1,8 +1,16 @@
+import { fileURLToPath } from "node:url";
+
 export default {
   plugins: {
     awesome: {
       options: {
         singleFile: false,
+      },
+    },
+    failures: {
+      import: fileURLToPath(new URL("failures-plugin.mjs", import.meta.url)),
+      options: {
+        results: fileURLToPath(new URL("build/allure-results", import.meta.url)),
       },
     },
   },

@@ -64,6 +64,7 @@ allure {
 
 tasks.named('allureReport') {
     clean = true
+    inputs.file('failures-plugin.mjs')
 }
 
 tasks.register('installPlaywright', JavaExec) {
