@@ -1,5 +1,12 @@
 import { fileURLToPath } from "node:url";
 
+const issueLinks = {
+  github: {
+    urlTemplate: "https://github.com/lansmit/rfr/issues/%s",
+    nameTemplate: "#%s",
+  },
+};
+
 export default {
   plugins: {
     awesome: {
@@ -11,6 +18,7 @@ export default {
       import: fileURLToPath(new URL("failures-plugin.mjs", import.meta.url)),
       options: {
         results: fileURLToPath(new URL("build/allure-results", import.meta.url)),
+        issueLinks,
       },
     },
   },
@@ -32,12 +40,7 @@ export default {
   ],
   resolutions: {
     knownIssuesPath: fileURLToPath(new URL("build/known-issues.json", import.meta.url)),
-    links: {
-      github: {
-        urlTemplate: "https://github.com/lansmit/rfr/issues/%s",
-        nameTemplate: "#%s",
-      },
-    },
+    links: issueLinks,
     rules: [
       {
         resolution: "issue",

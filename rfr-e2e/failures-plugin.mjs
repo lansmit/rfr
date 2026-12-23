@@ -8,12 +8,14 @@ const DEFAULT_CATEGORY_IDS = new Set(["_product_errors_default_category", "_test
 
 export default class FailuresPlugin {
   #results;
+  #issueLinks;
 
   constructor(options = {}) {
     if (!options.results) {
       throw new Error("Failures plugin needs the results option with the allure-results directory");
     }
     this.#results = options.results;
+    this.#issueLinks = options.issueLinks ?? {};
   }
 
   async done(context, store) {
@@ -23,20 +25,50 @@ export default class FailuresPlugin {
     const failures = tests.filter((test) => FAILED_STATUSES.has(test.status));
     const categories = (context.categories ?? []).filter((rule) => !DEFAULT_CATEGORY_IDS.has(rule.id));
 
+    const knownIssues = new Map();
     const failuresByCategory = new Map(categories.map((rule) => [rule.name, []]));
     failuresByCategory.set(UNCATEGORIZED, []);
+    let newFailures = 0;
     for (const test of failures) {
-      failuresByCategory.get(category(categories, test)).push(test);
+      const issue = test.resolution === "issue" ? await store.resolutionIssueByTestResultId(test.id) : undefined;
+      if (issue) {
+        if (!knownIssues.has(issue.id)) {
+          knownIssues.set(issue.id, { issue, tests: [] });
+        }
+        knownIssues.get(issue.id).tests.push(test);
+      } else {
+        failuresByCategory.get(category(categories, test)).push(test);
+        newFailures++;
+      }
     }
 
     const globalErrors = await globals(this.#results);
-    const header = `# Failures: ${failures.length} of ${tests.length}`;
-    const lines = [
-      globalErrors.length > 0 ? `${header}, global errors: ${globalErrors.length}` : header,
-      "",
-      `Results: ${this.#results}`,
-    ];
+    const header = [`# New failures: ${newFailures} of ${tests.length}`];
+    if (knownIssues.size > 0) {
+      header.push(`known issues: ${failures.length - newFailures}`);
+    }
+    if (globalErrors.length > 0) {
+      header.push(`global errors: ${globalErrors.length}`);
+    }
+    const lines = [header.join(", "), "", `Results: ${this.#results}`];
     let number = 0;
+
+    if (knownIssues.size > 0) {
+      lines.push("", `## Known issues (${failures.length - newFailures})`);
+      for (const { issue, tests: issueFailures } of knownIssues.values()) {
+        const template = this.#issueLinks[issue.type];
+        const name = template?.nameTemplate ? template.nameTemplate.replace("%s", issue.id) : `${issue.type} ${issue.id}`;
+        lines.push("", `### ${[name, issue.comment].filter(Boolean).join(" ")} (${issueFailures.length})`, "");
+        if (template) {
+          lines.push(`- issue: ${template.urlTemplate.replace("%s", encodeURIComponent(issue.id))}`, "");
+        }
+        for (const test of issueFailures) {
+          number++;
+          lines.push(...(await testLines(number, test, link, containersByTest, store)));
+        }
+      }
+    }
+
     for (const [name, categoryFailures] of failuresByCategory) {
       if (categoryFailures.length === 0) {
         continue;
@@ -46,19 +78,7 @@ export default class FailuresPlugin {
         lines.push("", `### ${title} (${groupFailures.length})`, "");
         for (const test of groupFailures) {
           number++;
-          lines.push(`${number}. ${test.fullName ?? test.name} (${test.status})`);
-          const resultFile = test.sourceMetadata?.metadata?.originalFileName;
-          if (resultFile) {
-            lines.push(`   - result: ${link(resultFile)}`);
-            for (const container of containersByTest.get(uuid(resultFile)) ?? []) {
-              const fixtures = container.fixtures.map((fixture) => `${fixture.name} (${fixture.status})`).join(", ");
-              lines.push(`   - fixtures: ${link(container.fileName)}: ${fixtures}`);
-            }
-          }
-          for (const retry of await store.retriesByTr(test)) {
-            const retryFile = retry.sourceMetadata?.metadata?.originalFileName;
-            lines.push(`   - retry (${retry.status}): ${retryFile ? link(retryFile) : "no file"}`);
-          }
+          lines.push(...(await testLines(number, test, link, containersByTest, store)));
         }
       }
     }
@@ -74,6 +94,23 @@ export default class FailuresPlugin {
     // Allure no longer lifts the awesome report into the root
     await writeFile(join(context.output, "failures.md"), `${lines.join("\n")}\n`);
   }
+}
+
+async function testLines(number, test, link, containersByTest, store) {
+  const lines = [`${number}. ${test.fullName ?? test.name} (${test.status})`];
+  const resultFile = test.sourceMetadata?.metadata?.originalFileName;
+  if (resultFile) {
+    lines.push(`   - result: ${link(resultFile)}`);
+    for (const container of containersByTest.get(uuid(resultFile)) ?? []) {
+      const fixtures = container.fixtures.map((fixture) => `${fixture.name} (${fixture.status})`).join(", ");
+      lines.push(`   - fixtures: ${link(container.fileName)}: ${fixtures}`);
+    }
+  }
+  for (const retry of await store.retriesByTr(test)) {
+    const retryFile = retry.sourceMetadata?.metadata?.originalFileName;
+    lines.push(`   - retry (${retry.status}): ${retryFile ? link(retryFile) : "no file"}`);
+  }
+  return lines;
 }
 
 function category(categories, test) {
