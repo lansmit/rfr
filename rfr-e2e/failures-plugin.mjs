@@ -4,6 +4,8 @@ import { join, relative } from "node:path";
 const FAILED_STATUSES = new Set(["failed", "broken"]);
 const UNCATEGORIZED = "Uncategorized";
 const HEADLINE_LENGTH = 120;
+const MESSAGE_LINES = 6;
+const LINE_LENGTH = 200;
 const DEFAULT_CATEGORY_IDS = new Set(["_product_errors_default_category", "_test_errors_default_category"]);
 
 export default class FailuresPlugin {
@@ -76,6 +78,10 @@ export default class FailuresPlugin {
       lines.push("", `## ${name} (${categoryFailures.length})`);
       for (const [title, groupFailures] of groupBy(categoryFailures, (test) => headline(test.error?.message))) {
         lines.push("", `### ${title} (${groupFailures.length})`, "");
+        const evidence = await evidenceLines(groupFailures[0], store);
+        if (evidence.length > 0) {
+          lines.push(...evidence, "");
+        }
         for (const test of groupFailures) {
           number++;
           lines.push(...(await testLines(number, test, link, containersByTest, store)));
@@ -111,6 +117,57 @@ async function testLines(number, test, link, containersByTest, store) {
     lines.push(`   - retry (${retry.status}): ${retryFile ? link(retryFile) : "no file"}`);
   }
   return lines;
+}
+
+async function evidenceLines(test, store) {
+  const lines = [];
+  const failedFixtures = (await store.fixturesByTrId(test.id)).filter((fixture) => FAILED_STATUSES.has(fixture.status));
+  for (const fixture of failedFixtures) {
+    lines.push(`- failed fixture step: ${[fixture.name, ...failedStep(fixture.steps)].map(shorten).join(" > ")}`);
+  }
+  if (failedFixtures.length === 0) {
+    const path = failedStep(test.steps);
+    if (path.length > 0) {
+      lines.push(`- failed step: ${path.map(shorten).join(" > ")}`);
+    }
+  }
+  const message = excerpt(test.error?.message);
+  if (message.length > 0) {
+    lines.push("- message:", "", ...message.map((line) => `      ${line}`));
+  }
+  return lines;
+}
+
+function failedStep(steps) {
+  const path = [];
+  let current = steps ?? [];
+  while (true) {
+    const step = current.find((candidate) => candidate.type === "step" && candidate.status !== "passed");
+    if (!step) {
+      return path;
+    }
+    path.push(step.name);
+    current = step.steps ?? [];
+  }
+}
+
+function excerpt(message) {
+  if (!message) {
+    return [];
+  }
+  const lines = message.split("\n");
+  const noise = lines.findIndex((line) => /^\s*(Call log:|stack=|at )/.test(line));
+  return lines
+    .slice(0, noise === -1 ? lines.length : noise)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0)
+    .slice(0, MESSAGE_LINES)
+    .map((line) => shorten(shortenPaths(line)));
+}
+
+function shorten(text) {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > LINE_LENGTH ? `${line.slice(0, LINE_LENGTH - 1)}…` : line;
 }
 
 function category(categories, test) {
@@ -212,8 +269,12 @@ function headline(message) {
     return "No message";
   }
   const line = cause(message).trim();
-  const shortened = line.replace(/(?:\/[^\s/:'"]+){3,}/g, (path) => path.split("/").slice(-2).join("/"));
+  const shortened = shortenPaths(line);
   return shortened.length > HEADLINE_LENGTH ? `${shortened.slice(0, HEADLINE_LENGTH - 1)}…` : shortened;
+}
+
+function shortenPaths(text) {
+  return text.replace(/(?:\/[^\s/:'"]+){3,}/g, (path) => path.split("/").slice(-2).join("/"));
 }
 
 function cause(message) {
