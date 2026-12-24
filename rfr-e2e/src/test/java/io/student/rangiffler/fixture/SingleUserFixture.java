@@ -1,6 +1,7 @@
 package io.student.rangiffler.fixture;
 
 import io.qameta.allure.Allure;
+import io.qameta.allure.model.Parameter;
 import io.student.rangiffler.data.db.AuthAccount;
 import io.student.rangiffler.data.db.Profile;
 import io.student.rangiffler.model.TestUser;
@@ -25,7 +26,10 @@ public final class SingleUserFixture implements UserFixture {
     }
     AuthAccount newAccount = AuthAccount.of(request.username(), request.password());
     Allure.step("Create user in auth DB: username=" + request.username() + ", password=" + request.password(),
-        newAccount::create);
+        step -> {
+          step.parameter("password", request.password(), Parameter.Mode.MASKED);
+          newAccount.create();
+        });
     account = newAccount;
     profile = new Profile(request.username());
     Allure.step("Create profile in API DB: username=" + request.username(), profile::create);

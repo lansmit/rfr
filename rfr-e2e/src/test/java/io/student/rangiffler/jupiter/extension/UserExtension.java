@@ -1,5 +1,7 @@
 package io.student.rangiffler.jupiter.extension;
 
+import io.qameta.allure.junitplatform.AllureJunitPlatform;
+import io.student.rangiffler.fixture.AllureUserFixture;
 import io.student.rangiffler.fixture.UserFixture;
 import io.student.rangiffler.jupiter.annotation.User;
 import io.student.rangiffler.model.TestUser;
@@ -23,7 +25,9 @@ public class UserExtension implements BeforeEachCallback, ParameterResolver {
     for (int index = 0; index < parameters.length; index++) {
       User annotation = parameters[index].getAnnotation(User.class);
       if (annotation != null) {
-        UserFixture fixture = UserRequest.from(annotation).fixture();
+        UserRequest request = UserRequest.from(annotation);
+        UserFixture fixture = new AllureUserFixture(
+            request.fixture(), request.username(), AllureJunitPlatform.scopeKey(context.getUniqueId()));
         // JUnit closes AutoCloseable store values when the test method's context ends, i.e. after the test
         context.getStore(NAMESPACE).put(fixtureKey(index), fixture);
         context.getStore(NAMESPACE).put(userKey(index), fixture.create());
